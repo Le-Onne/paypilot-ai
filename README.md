@@ -93,22 +93,41 @@ scenarios and writes results the dashboard reads.
 The harness (Phase 5) compares four systems on 40 labelled scenarios:
 **No RAG** (transaction + log only), **RAG only** (plus one doc search),
 **Agent** (the model calls tools itself) and **Workflow** (the LangGraph
-graph). Run it, then paste the headline table from
-`data\evaluation\runs\<run>\report.md` here:
-
-```powershell
-.venv\Scripts\python.exe scripts\evaluate.py --estimate          # cost estimate, calls nothing
-.venv\Scripts\python.exe scripts\evaluate.py                     # full run, asks before spending (about $13 with Opus)
-```
+graph). Latest real run: **2026-12-18**, model `claude-haiku-5-5` (Anthropic's
+small budget model, effort `medium`), all 40 scenarios, 160 runs, no errors,
+total cost **$0.31**. Full report: [docs/evaluation-results.md](docs/evaluation-results.md).
 
 | Metric | No RAG | RAG only | Agent | Workflow |
 | --- | --- | --- | --- | --- |
-| Probable-cause accuracy | *run pending* | | | |
-| Citation validity | | | | |
-| Evidence recall | | | | |
-| Doc grounding | | | | |
-| Median latency | | | | |
-| Cost per run | | | | |
+| Probable-cause accuracy | 100% | 100% | 100% | 100% |
+| Citation validity | 99% | 100% | 99% | 100% |
+| Reports with a bad citation | 10% | 0% | 15% | 0% |
+| Evidence recall | 100% | 100% | 96% | 99% |
+| Doc grounding | 0% | 100% | 100% | 100% |
+| Median latency | 8.0s | 11.3s | 13.1s | 11.6s |
+| Model calls per run | 1.0 | 1.0 | 3.5 | 1.5 |
+| Cost per run | $0.001 | $0.002 | $0.003 | $0.002 |
+
+How to read it:
+
+- **Accuracy is at the ceiling.** Even the budget model gets every probable
+  cause right on these 40 synthetic scenarios, so accuracy does not separate
+  the systems. Harder, messier scenarios would be needed for that.
+- **Grounding is where they differ.** No RAG never cites documentation, and
+  10% of its reports cite something it was never shown. The Agent cites docs
+  but had the most bad citations (15% of reports). RAG only and the Workflow
+  had none.
+- **The Workflow is the best trade-off:** fully grounded with no hallucinated
+  sources, using about half the input tokens of the Agent and 1.5 model calls
+  per run instead of 3.5.
+
+To run it yourself:
+
+```powershell
+.venv\Scripts\python.exe scripts\evaluate.py --estimate                  # cost estimate, calls nothing
+.venv\Scripts\python.exe scripts\evaluate.py --model claude-haiku-5-5   # full run on Haiku, about $0.33
+.venv\Scripts\python.exe scripts\evaluate.py                            # full run on the default model (about $13 with Opus)
+```
 
 The dashboard's **Evaluation** page shows the same numbers for every run,
 with per-scenario results and the failures to read. The free offline run
