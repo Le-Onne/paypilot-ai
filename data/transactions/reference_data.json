@@ -1,0 +1,29 @@
+{
+  "_comment": "Synthetic reference data. All merchants, terminals and cards are fictional.",
+  "merchants": [
+    {"merchant_id": "MER-0001", "name": "Kedai Kopi Lestari", "mcc": "5814", "city": "Kuala Lumpur", "country": "MY"},
+    {"merchant_id": "MER-0002", "name": "Urban Gadget Store", "mcc": "5732", "city": "George Town", "country": "MY"},
+    {"merchant_id": "MER-0003", "name": "Sinar Travel & Tours", "mcc": "4722", "city": "Johor Bahru", "country": "MY"}
+  ],
+  "terminals": [
+    {"terminal_id": "TID-10001", "merchant_id": "MER-0001", "terminal_type": "POS", "model": "Verifone V200c", "status": "ACTIVE"},
+    {"terminal_id": "TID-10002", "merchant_id": "MER-0001", "terminal_type": "SOFTPOS", "model": "Android SoftPOS 2.4", "status": "ACTIVE"},
+    {"terminal_id": "TID-20001", "merchant_id": "MER-0002", "terminal_type": "POS", "model": "PAX A920", "status": "ACTIVE"},
+    {"terminal_id": "TID-20002", "merchant_id": "MER-0002", "terminal_type": "ECOM", "model": "Hosted Checkout v3", "status": "ACTIVE"},
+    {"terminal_id": "TID-30001", "merchant_id": "MER-0003", "terminal_type": "ECOM", "model": "Hosted Checkout v3", "status": "ACTIVE"}
+  ],
+  "response_codes": [
+    {"code": "00", "description": "Approved", "category": "APPROVED", "source": "ISO8583", "is_retryable": false},
+    {"code": "05", "description": "Do not honour", "category": "ISSUER_DECLINE", "source": "ISO8583", "is_retryable": false},
+    {"code": "14", "description": "Invalid card number", "category": "ISSUER_DECLINE", "source": "ISO8583", "is_retryable": false},
+    {"code": "51", "description": "Insufficient funds", "category": "ISSUER_DECLINE", "source": "ISO8583", "is_retryable": true},
+    {"code": "54", "description": "Expired card", "category": "ISSUER_DECLINE", "source": "ISO8583", "is_retryable": false},
+    {"code": "55", "description": "Incorrect PIN", "category": "ISSUER_DECLINE", "source": "ISO8583", "is_retryable": true},
+    {"code": "61", "description": "Exceeds amount limit", "category": "ISSUER_DECLINE", "source": "ISO8583", "is_retryable": false},
+    {"code": "91", "description": "Issuer or switch inoperative", "category": "NETWORK_ERROR", "source": "ISO8583", "is_retryable": true},
+    {"code": "96", "description": "System malfunction", "category": "SYSTEM_ERROR", "source": "ISO8583", "is_retryable": true},
+    {"code": "GW-TIMEOUT", "description": "Gateway timed out waiting for acquirer", "category": "GATEWAY_ERROR", "source": "GATEWAY", "is_retryable": true},
+    {"code": "GW-3DS-FAIL", "description": "3-D Secure authentication failed", "category": "AUTHENTICATION_FAILED", "source": "GATEWAY", "is_retryable": false},
+    {"code": "GW-DUPLICATE", "description": "Duplicate transaction rejected", "category": "GATEWAY_REJECTED", "source": "GATEWAY", "is_retryable": false}
+  ]
+}

@@ -1,0 +1,13 @@
+# Keep the build context small and free of secrets.
+.git
+.env
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.db
+data/chroma
+data/evaluation
+frontend
+tests
+docs

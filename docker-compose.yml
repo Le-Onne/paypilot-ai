@@ -1,0 +1,86 @@
+# The whole PayPilot stack: PostgreSQL, ChromaDB, the API and the dashboard.
+#
+#   docker compose up --build        then open http://localhost:8080
+#
+# On first start the API container loads the synthetic data and builds the docs
+# index (both skipped on later starts). Settings such as ANTHROPIC_API_KEY or
+# LLM_PROVIDER=offline come from your .env file.
+#
+# Local development without the containerised API: start only the database
+#   docker compose up -d db
+# and run uvicorn and `npm run dev` on your machine (see README).
+services:
+  db:
+    image: postgres:16
+    container_name: paypilot-db
+    environment:
+      POSTGRES_USER: paypilot
+      POSTGRES_PASSWORD: paypilot
+      POSTGRES_DB: paypilot
+    ports:
+      # host:container. If port 5432 is already used on your laptop,
+      # change the left side (e.g. "5433:5432") and update DATABASE_URL in .env.
+      - "5432:5432"
+    volumes:
+      - paypilot-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paypilot -d paypilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  chroma:
+    # Same version as the chromadb Python package in requirements.txt.
+    image: chromadb/chroma:1.5.9
+    container_name: paypilot-chroma
+    environment:
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      - "8001:8000" # 8000 is taken by the FastAPI app
+    volumes:
+      - paypilot-chromadata:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        # Bake the embedding model into the image. Set to false (and EMBEDDING_MODEL=hashing)
+        # if the ~80 MB download is a problem on your network.
+        PRELOAD_EMBEDDING_MODEL: ${PRELOAD_EMBEDDING_MODEL:-true}
+    image: paypilot-api
+    container_name: paypilot-api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # These win over .env, which may point at localhost or a SQLite file for local runs.
+      DATABASE_URL: postgresql+psycopg://paypilot:paypilot@db:5432/paypilot
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-default}
+      CORS_ORIGINS: '["http://localhost:8080","http://localhost:5173"]'
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+    volumes:
+      # Evaluation runs made inside the container show up in data/evaluation/runs on your machine.
+      - ./data/evaluation/runs:/app/data/evaluation/runs
+
+  web:
+    build: ./frontend
+    image: paypilot-web
+    container_name: paypilot-web
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  paypilot-pgdata:
+  paypilot-chromadata:

@@ -1,0 +1,39 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.db
+# Local ChromaDB index: rebuild it with `python scripts/build_index.py`
+data/chroma/
+# Evaluation run results (copy a report.md you want to keep somewhere else, e.g. docs/)
+data/evaluation/runs/
+
+# Secrets: any env file except the committed examples
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases (SQLite and friends)
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Node / frontend build output
+node_modules/
+dist/
+*.log
+
+# Tool caches
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.cache/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,2029 @@
+{
+  "_comment": [
+    "Hand-written payment scenarios. scripts/generate_data.py turns each one into a transaction row plus step-by-step logs.",
+    "flow: which log story to generate (see FLOWS in scripts/generate_data.py).",
+    "expected: the answer key for the Phase 5 evaluation (backend/app/evaluation). It is NOT loaded into the database, so the AI can't read the answer.",
+    "  category / failure_point: the right probable_cause.category and the component where the payment stopped (null if approved).",
+    "  root_cause: the right explanation in words (used by the optional LLM judge).",
+    "  key_points: what a correct report must say. Each point matches if, for every inner list, at least one phrase appears in the report (case-insensitive).",
+    "  evidence_events: log events a well-grounded report cites (any line with that event name counts).",
+    "  expected_docs: doc_ids whose chunks a well-grounded report cites (any one counts). Empty = no doc needed.",
+    "  difficulty: easy, medium or hard (hard = the log tells a less obvious story than the code)."
+  ],
+  "scenarios": [
+    {
+      "transaction_id": "TXN-2026-001",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-10001",
+      "amount": "250.00",
+      "card_brand": "VISA",
+      "card_last4": "4821",
+      "entry_mode": "CHIP",
+      "response_code": "05",
+      "created_at": "2026-03-02T10:15:04+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer declined the authorization (05 Do not honour). Request reached the issuer; no gateway or network fault. Underlying issuer reason unknown.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "05 is a generic 'do not honour' decline with no reason given",
+            "match": [
+              [
+                "do not honour",
+                "do not honor",
+                "generic"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-002",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-20002",
+      "amount": "1280.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "7310",
+      "entry_mode": "ECOM",
+      "response_code": "51",
+      "merchant_reference": "UGS-ORD-55012",
+      "created_at": "2026-03-02T13:41:22+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer declined for insufficient funds (51). 3DS succeeded, so authentication was not the problem.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "Insufficient funds in the account",
+            "match": [
+              [
+                "insufficient",
+                "not enough",
+                "balance"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-003",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-10002",
+      "amount": "89.90",
+      "card_brand": "VISA",
+      "card_last4": "0094",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "54",
+      "created_at": "2026-03-03T08:02:51+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Card is expired (54). Customer must use a valid card.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "The card is expired (or wrong expiry entered)",
+            "match": [
+              [
+                "expired",
+                "expiry"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-004",
+      "flow": "issuer_unavailable",
+      "terminal_id": "TID-20001",
+      "amount": "430.00",
+      "card_brand": "VISA",
+      "card_last4": "6652",
+      "entry_mode": "CHIP",
+      "response_code": "91",
+      "created_at": "2026-03-03T22:47:10+08:00",
+      "expected": {
+        "category": "NETWORK_ERROR",
+        "failure_point": "CARD_NETWORK",
+        "root_cause": "Issuer did not respond to the card network in time and stand-in was not available, so the network returned 91. Temporary; retry later.",
+        "key_points": [
+          {
+            "point": "The issuer did not respond in time",
+            "match": [
+              [
+                "issuer"
+              ],
+              [
+                "respond",
+                "unavailable",
+                "timeout",
+                "timed out",
+                "inoperative",
+                "no response"
+              ]
+            ]
+          },
+          {
+            "point": "Network stand-in was not available",
+            "match": [
+              [
+                "stand-in",
+                "stand in",
+                "standin"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_TIMEOUT",
+          "STAND_IN_CHECK"
+        ],
+        "expected_docs": [
+          "rc-network-system-errors",
+          "runbook-system-error"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-005",
+      "flow": "gateway_timeout",
+      "terminal_id": "TID-20001",
+      "amount": "75.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "2287",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "GW-TIMEOUT",
+      "created_at": "2026-03-04T12:30:00+08:00",
+      "expected": {
+        "category": "GATEWAY_ERROR",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "Gateway timed out after 30s waiting for the acquirer and sent a reversal. Issuer outcome is unknown from these logs; check whether the cardholder was charged.",
+        "key_points": [
+          {
+            "point": "The gateway timed out waiting for the acquirer",
+            "match": [
+              [
+                "timeout",
+                "timed out"
+              ]
+            ]
+          },
+          {
+            "point": "A reversal was sent",
+            "match": [
+              [
+                "reversal",
+                "reversed"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ACQUIRER_TIMEOUT",
+          "REVERSAL_SENT"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-gateway-timeout",
+          "concept-timeouts-reversals"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-006",
+      "flow": "three_ds_failure",
+      "terminal_id": "TID-30001",
+      "amount": "560.00",
+      "card_brand": "VISA",
+      "card_last4": "3349",
+      "entry_mode": "ECOM",
+      "response_code": "GW-3DS-FAIL",
+      "merchant_reference": "SNR-BK-88213",
+      "created_at": "2026-03-04T19:05:37+08:00",
+      "expected": {
+        "category": "AUTHENTICATION_FAILED",
+        "failure_point": "3DS_SERVER",
+        "root_cause": "Cardholder failed the 3DS OTP challenge, so authorization was never sent to the issuer.",
+        "key_points": [
+          {
+            "point": "3-D Secure authentication failed",
+            "match": [
+              [
+                "3-d secure",
+                "3ds",
+                "3d secure",
+                "authentication"
+              ]
+            ]
+          },
+          {
+            "point": "The cardholder failed the OTP challenge",
+            "match": [
+              [
+                "otp",
+                "one-time",
+                "challenge"
+              ]
+            ]
+          },
+          {
+            "point": "Authorization was never sent to the issuer",
+            "match": [
+              [
+                "not attempted",
+                "never sent",
+                "not sent",
+                "never reached",
+                "no authorization",
+                "never received",
+                "not forwarded",
+                "did not reach",
+                "didn't reach"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "CHALLENGE_RESULT",
+          "AUTHENTICATION_FAILED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-3ds-failure",
+          "concept-3ds"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-007",
+      "flow": "approved",
+      "terminal_id": "TID-20002",
+      "amount": "120.00",
+      "card_brand": "VISA",
+      "card_last4": "5518",
+      "entry_mode": "ECOM",
+      "response_code": "00",
+      "merchant_reference": "UGS-ORD-55107",
+      "created_at": "2026-03-05T15:20:11+08:00",
+      "expected": {
+        "category": "NO_FAILURE",
+        "failure_point": null,
+        "root_cause": "Approved. This is the original payment that TXN-2026-008 duplicated.",
+        "key_points": [
+          {
+            "point": "The payment was approved",
+            "match": [
+              [
+                "approved"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "AUTH_RESULT"
+        ],
+        "expected_docs": [],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-008",
+      "flow": "duplicate",
+      "terminal_id": "TID-20002",
+      "amount": "120.00",
+      "card_brand": "VISA",
+      "card_last4": "5518",
+      "entry_mode": "ECOM",
+      "response_code": "GW-DUPLICATE",
+      "merchant_reference": "UGS-ORD-55107",
+      "duplicate_of": "TXN-2026-007",
+      "created_at": "2026-03-05T15:20:53+08:00",
+      "expected": {
+        "category": "GATEWAY_REJECTED",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "Gateway rejected a duplicate: same merchant reference as approved TXN-2026-007 42 seconds earlier (likely double-click or client retry). Customer was charged once.",
+        "key_points": [
+          {
+            "point": "Rejected as a duplicate of an earlier transaction",
+            "match": [
+              [
+                "duplicate"
+              ]
+            ]
+          },
+          {
+            "point": "Names the original transaction",
+            "match": [
+              [
+                "txn-2026-007"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "DUPLICATE_DETECTED",
+          "REQUEST_REJECTED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-duplicate"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-009",
+      "flow": "approved",
+      "terminal_id": "TID-10001",
+      "amount": "45.50",
+      "card_brand": "VISA",
+      "card_last4": "1206",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "00",
+      "created_at": "2026-03-06T09:12:45+08:00",
+      "expected": {
+        "category": "NO_FAILURE",
+        "failure_point": null,
+        "root_cause": "Approved. No failure.",
+        "key_points": [
+          {
+            "point": "The payment was approved",
+            "match": [
+              [
+                "approved"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "AUTH_RESULT"
+        ],
+        "expected_docs": [],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-010",
+      "flow": "approved",
+      "terminal_id": "TID-30001",
+      "amount": "199.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "8840",
+      "entry_mode": "ECOM",
+      "response_code": "00",
+      "merchant_reference": "SNR-BK-88302",
+      "created_at": "2026-03-06T11:48:09+08:00",
+      "expected": {
+        "category": "NO_FAILURE",
+        "failure_point": null,
+        "root_cause": "Approved. No failure.",
+        "key_points": [
+          {
+            "point": "The payment was approved",
+            "match": [
+              [
+                "approved"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "AUTH_RESULT"
+        ],
+        "expected_docs": [],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-011",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-20001",
+      "amount": "300.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "4471",
+      "entry_mode": "CHIP",
+      "response_code": "55",
+      "created_at": "2026-03-07T17:33:28+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Cardholder entered the wrong PIN (55). Retry with the correct PIN.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "Wrong PIN entered",
+            "match": [
+              [
+                "pin"
+              ],
+              [
+                "incorrect",
+                "wrong",
+                "invalid"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-012",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-30001",
+      "amount": "5000.00",
+      "card_brand": "VISA",
+      "card_last4": "9083",
+      "entry_mode": "ECOM",
+      "response_code": "61",
+      "merchant_reference": "SNR-BK-88457",
+      "created_at": "2026-03-08T10:05:16+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Amount exceeds the cardholder's limit set by the issuer (61).",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "The amount exceeds a limit set by the issuer",
+            "match": [
+              [
+                "limit"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-013",
+      "flow": "acquirer_malfunction",
+      "terminal_id": "TID-10001",
+      "amount": "150.00",
+      "card_brand": "VISA",
+      "card_last4": "2734",
+      "entry_mode": "CHIP",
+      "response_code": "96",
+      "created_at": "2026-03-08T14:58:40+08:00",
+      "expected": {
+        "category": "SYSTEM_ERROR",
+        "failure_point": "ACQUIRER_HOST",
+        "root_cause": "Acquirer host failed internally (HSM unavailable) and returned 96 before contacting the card network. Not an issuer decision.",
+        "key_points": [
+          {
+            "point": "The acquirer host failed internally (HSM)",
+            "match": [
+              [
+                "acquirer"
+              ],
+              [
+                "hsm",
+                "security module"
+              ]
+            ]
+          },
+          {
+            "point": "Authorization was never sent to the issuer",
+            "match": [
+              [
+                "not attempted",
+                "never sent",
+                "not sent",
+                "never reached",
+                "no authorization",
+                "never received",
+                "not forwarded",
+                "did not reach",
+                "didn't reach"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "HSM_ERROR",
+          "AUTH_NOT_SENT"
+        ],
+        "expected_docs": [
+          "rc-network-system-errors",
+          "runbook-system-error"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-014",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-20002",
+      "amount": "60.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "1950",
+      "entry_mode": "ECOM",
+      "response_code": "14",
+      "merchant_reference": "UGS-ORD-55291",
+      "created_at": "2026-03-09T20:14:03+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer does not recognise the card number (14). Likely mistyped card details.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "The card number is invalid / not recognised",
+            "match": [
+              [
+                "card number",
+                "pan",
+                "invalid card"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-015",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-20002",
+      "amount": "349.00",
+      "card_brand": "VISA",
+      "card_last4": "6127",
+      "entry_mode": "ECOM",
+      "response_code": "05",
+      "merchant_reference": "UGS-ORD-55340",
+      "created_at": "2026-03-10T09:21:40+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer declined the online payment with 05 (Do not honour). 3DS passed and the request reached the issuer; the issuer's reason is unknown.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "05 is a generic 'do not honour' decline with no reason given",
+            "match": [
+              [
+                "do not honour",
+                "do not honor",
+                "generic"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-016",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-10002",
+      "amount": "18.50",
+      "card_brand": "MASTERCARD",
+      "card_last4": "3392",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "05",
+      "created_at": "2026-03-10T12:02:13+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer declined a small contactless payment with 05 (Do not honour). No technical fault; issuer reason unknown.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "05 is a generic 'do not honour' decline with no reason given",
+            "match": [
+              [
+                "do not honour",
+                "do not honor",
+                "generic"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-017",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-20001",
+      "amount": "899.00",
+      "card_brand": "VISA",
+      "card_last4": "2045",
+      "entry_mode": "CHIP",
+      "response_code": "51",
+      "created_at": "2026-03-10T16:45:30+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer declined for insufficient funds (51). Customer can use another card or try a smaller amount later.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "Insufficient funds in the account",
+            "match": [
+              [
+                "insufficient",
+                "not enough",
+                "balance"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-018",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-10001",
+      "amount": "32.80",
+      "card_brand": "VISA",
+      "card_last4": "7781",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "51",
+      "created_at": "2026-03-11T08:15:02+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer declined a contactless payment for insufficient funds (51).",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "Insufficient funds in the account",
+            "match": [
+              [
+                "insufficient",
+                "not enough",
+                "balance"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-019",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-30001",
+      "amount": "1450.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "5560",
+      "entry_mode": "ECOM",
+      "response_code": "54",
+      "merchant_reference": "SNR-BK-88611",
+      "created_at": "2026-03-11T11:30:45+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer declined because the card is expired or the expiry date was entered wrongly (54, online). Customer must check the card details or use a valid card.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "The card is expired (or wrong expiry entered)",
+            "match": [
+              [
+                "expired",
+                "expiry"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-020",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-10001",
+      "amount": "64.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "8813",
+      "entry_mode": "CHIP",
+      "response_code": "14",
+      "created_at": "2026-03-11T14:10:09+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Issuer does not recognise the card number (14) on a chip read. Unusual for chip; card may be closed or replaced, check the terminal if it repeats.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "The card number is invalid / not recognised",
+            "match": [
+              [
+                "card number",
+                "pan",
+                "invalid card"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-021",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-20001",
+      "amount": "780.00",
+      "card_brand": "VISA",
+      "card_last4": "4410",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "61",
+      "created_at": "2026-03-12T10:05:55+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Amount exceeds a limit set by the issuer or cardholder (61), likely a contactless or daily limit.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "The amount exceeds a limit set by the issuer",
+            "match": [
+              [
+                "limit"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-022",
+      "flow": "issuer_decline",
+      "terminal_id": "TID-10001",
+      "amount": "120.00",
+      "card_brand": "VISA",
+      "card_last4": "9902",
+      "entry_mode": "CHIP",
+      "response_code": "55",
+      "created_at": "2026-03-12T13:44:18+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Cardholder entered an incorrect PIN (55). Retry with the correct PIN.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "Wrong PIN entered",
+            "match": [
+              [
+                "pin"
+              ],
+              [
+                "incorrect",
+                "wrong",
+                "invalid"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-023",
+      "flow": "repeated_decline",
+      "terminal_id": "TID-20002",
+      "amount": "349.00",
+      "card_brand": "VISA",
+      "card_last4": "6127",
+      "entry_mode": "ECOM",
+      "response_code": "05",
+      "merchant_reference": "UGS-ORD-55341",
+      "earlier_attempts": [
+        "TXN-2026-015"
+      ],
+      "created_at": "2026-03-10T09:24:05+08:00",
+      "expected": {
+        "category": "ISSUER_DECLINE",
+        "failure_point": "ISSUER",
+        "root_cause": "Second attempt with the same card after TXN-2026-015 was declined; the issuer declined again with 05. Customer should stop retrying this card and use another payment method.",
+        "key_points": [
+          {
+            "point": "The cardholder's bank (issuer) declined it; the payment chain worked",
+            "match": [
+              [
+                "issuer",
+                "bank"
+              ],
+              [
+                "declin",
+                "refus",
+                "reject"
+              ]
+            ]
+          },
+          {
+            "point": "05 is a generic 'do not honour' decline with no reason given",
+            "match": [
+              [
+                "do not honour",
+                "do not honor",
+                "generic"
+              ]
+            ]
+          },
+          {
+            "point": "The same card was already declined minutes earlier (customer retrying)",
+            "match": [
+              [
+                "earlier",
+                "previous",
+                "again",
+                "repeat",
+                "retri",
+                "retry",
+                "txn-2026-015"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_RESPONSE",
+          "VELOCITY_CHECK"
+        ],
+        "expected_docs": [
+          "rc-issuer-declines",
+          "runbook-issuer-decline"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-024",
+      "flow": "issuer_unavailable",
+      "terminal_id": "TID-10002",
+      "amount": "56.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "1174",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "91",
+      "created_at": "2026-03-12T23:58:31+08:00",
+      "expected": {
+        "category": "NETWORK_ERROR",
+        "failure_point": "CARD_NETWORK",
+        "root_cause": "Issuer did not answer the card network within 10s and stand-in was not enabled, so the network returned 91. Temporary; retry later.",
+        "key_points": [
+          {
+            "point": "The issuer did not respond in time",
+            "match": [
+              [
+                "issuer"
+              ],
+              [
+                "respond",
+                "unavailable",
+                "timeout",
+                "timed out",
+                "inoperative",
+                "no response"
+              ]
+            ]
+          },
+          {
+            "point": "Network stand-in was not available",
+            "match": [
+              [
+                "stand-in",
+                "stand in",
+                "standin"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ISSUER_TIMEOUT",
+          "STAND_IN_CHECK"
+        ],
+        "expected_docs": [
+          "rc-network-system-errors",
+          "runbook-system-error"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-025",
+      "flow": "network_link_down",
+      "terminal_id": "TID-20001",
+      "amount": "240.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "6638",
+      "entry_mode": "CHIP",
+      "response_code": "91",
+      "created_at": "2026-03-13T07:12:44+08:00",
+      "expected": {
+        "category": "NETWORK_ERROR",
+        "failure_point": "ACQUIRER_HOST",
+        "root_cause": "Acquirer host could not connect to the card network (primary and backup links down) and generated 91 itself. The request never reached the network or the issuer. Acquirer operations issue; retry later.",
+        "key_points": [
+          {
+            "point": "The acquirer could not connect to the card network",
+            "match": [
+              [
+                "acquirer"
+              ],
+              [
+                "link",
+                "connect",
+                "network"
+              ]
+            ]
+          },
+          {
+            "point": "The request never reached the network or issuer",
+            "match": [
+              [
+                "never reached",
+                "not reach",
+                "did not reach",
+                "didn't reach",
+                "unable to reach",
+                "could not reach",
+                "couldn't reach",
+                "never sent",
+                "not sent",
+                "never got",
+                "link down"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "NETWORK_LINK_DOWN"
+        ],
+        "expected_docs": [
+          "rc-network-system-errors",
+          "runbook-system-error"
+        ],
+        "difficulty": "hard"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-026",
+      "flow": "acquirer_db_timeout",
+      "terminal_id": "TID-30001",
+      "amount": "610.00",
+      "card_brand": "VISA",
+      "card_last4": "3021",
+      "entry_mode": "ECOM",
+      "response_code": "96",
+      "merchant_reference": "SNR-BK-88720",
+      "created_at": "2026-03-13T15:27:19+08:00",
+      "expected": {
+        "category": "SYSTEM_ERROR",
+        "failure_point": "ACQUIRER_HOST",
+        "root_cause": "Acquirer host's merchant configuration database lookup timed out, so it returned 96 without contacting the card network. Not an issuer decision; escalate to acquirer operations if it repeats.",
+        "key_points": [
+          {
+            "point": "The acquirer's database lookup timed out",
+            "match": [
+              [
+                "acquirer"
+              ],
+              [
+                "database",
+                "db",
+                "configuration lookup",
+                "merchant configuration"
+              ]
+            ]
+          },
+          {
+            "point": "Authorization was never sent to the issuer",
+            "match": [
+              [
+                "not attempted",
+                "never sent",
+                "not sent",
+                "never reached",
+                "no authorization",
+                "never received",
+                "not forwarded",
+                "did not reach",
+                "didn't reach"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "DB_TIMEOUT",
+          "AUTH_NOT_SENT"
+        ],
+        "expected_docs": [
+          "rc-network-system-errors",
+          "runbook-system-error"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-027",
+      "flow": "acquirer_malfunction",
+      "terminal_id": "TID-20001",
+      "amount": "95.00",
+      "card_brand": "VISA",
+      "card_last4": "4189",
+      "entry_mode": "CHIP",
+      "response_code": "96",
+      "created_at": "2026-03-13T15:31:02+08:00",
+      "expected": {
+        "category": "SYSTEM_ERROR",
+        "failure_point": "ACQUIRER_HOST",
+        "root_cause": "Acquirer host HSM was unavailable while translating the PIN block, so it returned 96 before contacting the card network.",
+        "key_points": [
+          {
+            "point": "The acquirer host failed internally (HSM)",
+            "match": [
+              [
+                "acquirer"
+              ],
+              [
+                "hsm",
+                "security module"
+              ]
+            ]
+          },
+          {
+            "point": "Authorization was never sent to the issuer",
+            "match": [
+              [
+                "not attempted",
+                "never sent",
+                "not sent",
+                "never reached",
+                "no authorization",
+                "never received",
+                "not forwarded",
+                "did not reach",
+                "didn't reach"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "HSM_ERROR",
+          "AUTH_NOT_SENT"
+        ],
+        "expected_docs": [
+          "rc-network-system-errors",
+          "runbook-system-error"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-028",
+      "flow": "gateway_timeout",
+      "terminal_id": "TID-20002",
+      "amount": "215.00",
+      "card_brand": "VISA",
+      "card_last4": "8270",
+      "entry_mode": "ECOM",
+      "response_code": "GW-TIMEOUT",
+      "merchant_reference": "UGS-ORD-55502",
+      "created_at": "2026-03-14T18:40:12+08:00",
+      "expected": {
+        "category": "GATEWAY_ERROR",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "Gateway timed out after 30s waiting for the acquirer and sent a timeout reversal, which was acknowledged. Issuer outcome unknown from the logs; the reversal should release any hold.",
+        "key_points": [
+          {
+            "point": "The gateway timed out waiting for the acquirer",
+            "match": [
+              [
+                "timeout",
+                "timed out"
+              ]
+            ]
+          },
+          {
+            "point": "A reversal was sent",
+            "match": [
+              [
+                "reversal",
+                "reversed"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ACQUIRER_TIMEOUT",
+          "REVERSAL_SENT"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-gateway-timeout",
+          "concept-timeouts-reversals"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-029",
+      "flow": "gateway_timeout_late_approval",
+      "terminal_id": "TID-10001",
+      "amount": "150.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "9134",
+      "entry_mode": "CHIP",
+      "response_code": "GW-TIMEOUT",
+      "created_at": "2026-03-14T19:02:48+08:00",
+      "expected": {
+        "category": "GATEWAY_ERROR",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "The issuer approved, but its response arrived 32.6s after the request, after the gateway's 30s timeout. The gateway had already sent a reversal (acknowledged), so the approval is cancelled; the cardholder may briefly see a pending hold.",
+        "key_points": [
+          {
+            "point": "The gateway timed out waiting for the acquirer",
+            "match": [
+              [
+                "timeout",
+                "timed out"
+              ]
+            ]
+          },
+          {
+            "point": "A reversal was sent",
+            "match": [
+              [
+                "reversal",
+                "reversed"
+              ]
+            ]
+          },
+          {
+            "point": "The issuer actually approved, but only after the timeout",
+            "match": [
+              [
+                "late",
+                "after the timeout",
+                "after the gateway",
+                "too late",
+                "32.6"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ACQUIRER_TIMEOUT",
+          "LATE_RESPONSE",
+          "REVERSAL_ACK"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-gateway-timeout",
+          "concept-timeouts-reversals"
+        ],
+        "difficulty": "hard"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-030",
+      "flow": "gateway_timeout_reversal_failed",
+      "terminal_id": "TID-30001",
+      "amount": "2300.00",
+      "card_brand": "VISA",
+      "card_last4": "7046",
+      "entry_mode": "ECOM",
+      "response_code": "GW-TIMEOUT",
+      "merchant_reference": "SNR-BK-88804",
+      "created_at": "2026-03-15T09:55:00+08:00",
+      "expected": {
+        "category": "GATEWAY_ERROR",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "Gateway timed out waiting for the acquirer and its timeout reversal was never acknowledged after 3 tries. The cardholder may actually have been charged; needs manual follow-up with acquirer operations before any retry.",
+        "key_points": [
+          {
+            "point": "The gateway timed out waiting for the acquirer",
+            "match": [
+              [
+                "timeout",
+                "timed out"
+              ]
+            ]
+          },
+          {
+            "point": "A reversal was sent",
+            "match": [
+              [
+                "reversal",
+                "reversed"
+              ]
+            ]
+          },
+          {
+            "point": "The reversal was never acknowledged, so the cardholder may be charged",
+            "match": [
+              [
+                "not acknowledged",
+                "unacknowledged",
+                "no acknowledgement",
+                "never acknowledged",
+                "not confirmed",
+                "unconfirmed",
+                "manual follow-up",
+                "manual"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ACQUIRER_TIMEOUT",
+          "REVERSAL_RETRY_FAILED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-gateway-timeout",
+          "concept-timeouts-reversals"
+        ],
+        "difficulty": "hard"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-031",
+      "flow": "three_ds_failure",
+      "terminal_id": "TID-20002",
+      "amount": "88.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "2501",
+      "entry_mode": "ECOM",
+      "response_code": "GW-3DS-FAIL",
+      "merchant_reference": "UGS-ORD-55618",
+      "created_at": "2026-03-15T14:20:31+08:00",
+      "expected": {
+        "category": "AUTHENTICATION_FAILED",
+        "failure_point": "3DS_SERVER",
+        "root_cause": "Cardholder failed the 3DS OTP challenge, so authorization was never sent to the issuer. Nothing was charged.",
+        "key_points": [
+          {
+            "point": "3-D Secure authentication failed",
+            "match": [
+              [
+                "3-d secure",
+                "3ds",
+                "3d secure",
+                "authentication"
+              ]
+            ]
+          },
+          {
+            "point": "The cardholder failed the OTP challenge",
+            "match": [
+              [
+                "otp",
+                "one-time",
+                "challenge"
+              ]
+            ]
+          },
+          {
+            "point": "Authorization was never sent to the issuer",
+            "match": [
+              [
+                "not attempted",
+                "never sent",
+                "not sent",
+                "never reached",
+                "no authorization",
+                "never received",
+                "not forwarded",
+                "did not reach",
+                "didn't reach"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "CHALLENGE_RESULT",
+          "AUTHENTICATION_FAILED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-3ds-failure",
+          "concept-3ds"
+        ],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-032",
+      "flow": "three_ds_abandoned",
+      "terminal_id": "TID-30001",
+      "amount": "720.00",
+      "card_brand": "VISA",
+      "card_last4": "1862",
+      "entry_mode": "ECOM",
+      "response_code": "GW-3DS-FAIL",
+      "merchant_reference": "SNR-BK-88850",
+      "created_at": "2026-03-15T21:08:16+08:00",
+      "expected": {
+        "category": "AUTHENTICATION_FAILED",
+        "failure_point": "3DS_SERVER",
+        "root_cause": "Cardholder never completed the 3DS challenge (push notification not answered within 10 minutes). Authorization was not attempted; customer can retry.",
+        "key_points": [
+          {
+            "point": "3-D Secure authentication failed",
+            "match": [
+              [
+                "3-d secure",
+                "3ds",
+                "3d secure",
+                "authentication"
+              ]
+            ]
+          },
+          {
+            "point": "The cardholder never completed the challenge",
+            "match": [
+              [
+                "not completed",
+                "did not complete",
+                "didn't complete",
+                "never completed",
+                "abandon",
+                "timed out",
+                "timeout",
+                "no response"
+              ]
+            ]
+          },
+          {
+            "point": "Authorization was never sent to the issuer",
+            "match": [
+              [
+                "not attempted",
+                "never sent",
+                "not sent",
+                "never reached",
+                "no authorization",
+                "never received",
+                "not forwarded",
+                "did not reach",
+                "didn't reach"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "CHALLENGE_TIMEOUT",
+          "AUTHENTICATION_FAILED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-3ds-failure",
+          "concept-3ds"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-033",
+      "flow": "three_ds_rejected",
+      "terminal_id": "TID-20002",
+      "amount": "1999.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "4475",
+      "entry_mode": "ECOM",
+      "response_code": "GW-3DS-FAIL",
+      "merchant_reference": "UGS-ORD-55701",
+      "created_at": "2026-03-16T02:44:50+08:00",
+      "expected": {
+        "category": "AUTHENTICATION_FAILED",
+        "failure_point": "3DS_SERVER",
+        "root_cause": "The issuer's ACS rejected authentication outright without a challenge (transStatus=R, suspected fraud). Authorization was not attempted; the cardholder must contact their bank.",
+        "key_points": [
+          {
+            "point": "3-D Secure authentication failed",
+            "match": [
+              [
+                "3-d secure",
+                "3ds",
+                "3d secure",
+                "authentication"
+              ]
+            ]
+          },
+          {
+            "point": "The issuer rejected authentication outright, with no challenge",
+            "match": [
+              [
+                "without a challenge",
+                "no challenge",
+                "without challenge",
+                "transstatus=r",
+                "rejected"
+              ]
+            ]
+          },
+          {
+            "point": "Authorization was never sent to the issuer",
+            "match": [
+              [
+                "not attempted",
+                "never sent",
+                "not sent",
+                "never reached",
+                "no authorization",
+                "never received",
+                "not forwarded",
+                "did not reach",
+                "didn't reach"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "AUTHENTICATION_RESULT",
+          "AUTHENTICATION_FAILED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-3ds-failure",
+          "concept-3ds"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-034",
+      "flow": "approved",
+      "terminal_id": "TID-30001",
+      "amount": "430.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "6290",
+      "entry_mode": "ECOM",
+      "response_code": "00",
+      "merchant_reference": "SNR-BK-88901",
+      "created_at": "2026-03-16T10:12:05+08:00",
+      "expected": {
+        "category": "NO_FAILURE",
+        "failure_point": null,
+        "root_cause": "Approved. This is the original payment that TXN-2026-035 duplicated.",
+        "key_points": [
+          {
+            "point": "The payment was approved",
+            "match": [
+              [
+                "approved"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "AUTH_RESULT"
+        ],
+        "expected_docs": [],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-035",
+      "flow": "duplicate",
+      "terminal_id": "TID-30001",
+      "amount": "430.00",
+      "card_brand": "MASTERCARD",
+      "card_last4": "6290",
+      "entry_mode": "ECOM",
+      "response_code": "GW-DUPLICATE",
+      "merchant_reference": "SNR-BK-88901",
+      "duplicate_of": "TXN-2026-034",
+      "created_at": "2026-03-16T10:12:19+08:00",
+      "expected": {
+        "category": "GATEWAY_REJECTED",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "Gateway rejected a duplicate: same merchant reference as approved TXN-2026-034 14 seconds earlier. Customer was charged once; fulfil the order with the original.",
+        "key_points": [
+          {
+            "point": "Rejected as a duplicate of an earlier transaction",
+            "match": [
+              [
+                "duplicate"
+              ]
+            ]
+          },
+          {
+            "point": "Names the original transaction",
+            "match": [
+              [
+                "txn-2026-034"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "DUPLICATE_DETECTED",
+          "REQUEST_REJECTED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-duplicate"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-036",
+      "flow": "gateway_timeout",
+      "terminal_id": "TID-20002",
+      "amount": "155.00",
+      "card_brand": "VISA",
+      "card_last4": "3318",
+      "entry_mode": "ECOM",
+      "response_code": "GW-TIMEOUT",
+      "merchant_reference": "UGS-ORD-55790",
+      "created_at": "2026-03-16T17:30:00+08:00",
+      "expected": {
+        "category": "GATEWAY_ERROR",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "Gateway timed out after 30s waiting for the acquirer and sent a reversal (acknowledged). This is the original that TXN-2026-037 tried to resend.",
+        "key_points": [
+          {
+            "point": "The gateway timed out waiting for the acquirer",
+            "match": [
+              [
+                "timeout",
+                "timed out"
+              ]
+            ]
+          },
+          {
+            "point": "A reversal was sent",
+            "match": [
+              [
+                "reversal",
+                "reversed"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "ACQUIRER_TIMEOUT",
+          "REVERSAL_SENT"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-gateway-timeout",
+          "concept-timeouts-reversals"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-037",
+      "flow": "duplicate",
+      "terminal_id": "TID-20002",
+      "amount": "155.00",
+      "card_brand": "VISA",
+      "card_last4": "3318",
+      "entry_mode": "ECOM",
+      "response_code": "GW-DUPLICATE",
+      "merchant_reference": "UGS-ORD-55790",
+      "duplicate_of": "TXN-2026-036",
+      "created_at": "2026-03-16T17:31:05+08:00",
+      "expected": {
+        "category": "GATEWAY_REJECTED",
+        "failure_point": "PAYMENT_GATEWAY",
+        "root_cause": "Gateway rejected a resend of TXN-2026-036 as a duplicate (same merchant reference). The original had FAILED with a timeout and was reversed, so the customer has not paid at all; the merchant must start a new payment with a new order reference.",
+        "key_points": [
+          {
+            "point": "Rejected as a duplicate of an earlier transaction",
+            "match": [
+              [
+                "duplicate"
+              ]
+            ]
+          },
+          {
+            "point": "Names the original transaction",
+            "match": [
+              [
+                "txn-2026-036"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "DUPLICATE_DETECTED",
+          "REQUEST_REJECTED"
+        ],
+        "expected_docs": [
+          "rc-gateway-errors",
+          "runbook-duplicate"
+        ],
+        "difficulty": "medium"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-038",
+      "flow": "stand_in_approved",
+      "terminal_id": "TID-20001",
+      "amount": "75.00",
+      "card_brand": "VISA",
+      "card_last4": "5023",
+      "entry_mode": "CHIP",
+      "response_code": "00",
+      "created_at": "2026-03-17T01:15:42+08:00",
+      "expected": {
+        "category": "NO_FAILURE",
+        "failure_point": null,
+        "root_cause": "Approved. The issuer did not respond, but the card network approved on its behalf (stand-in). Not a failure; the warnings in the log are expected.",
+        "key_points": [
+          {
+            "point": "The payment was approved",
+            "match": [
+              [
+                "approved"
+              ]
+            ]
+          },
+          {
+            "point": "The card network approved it on the issuer's behalf (stand-in)",
+            "match": [
+              [
+                "stand-in",
+                "stand in",
+                "standin",
+                "on behalf"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "STAND_IN_APPROVED"
+        ],
+        "expected_docs": [],
+        "difficulty": "hard"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-039",
+      "flow": "approved_after_challenge",
+      "terminal_id": "TID-30001",
+      "amount": "880.00",
+      "card_brand": "VISA",
+      "card_last4": "2290",
+      "entry_mode": "ECOM",
+      "response_code": "00",
+      "merchant_reference": "SNR-BK-89012",
+      "created_at": "2026-03-17T11:40:27+08:00",
+      "expected": {
+        "category": "NO_FAILURE",
+        "failure_point": null,
+        "root_cause": "Approved after the cardholder passed a 3DS OTP challenge. No failure.",
+        "key_points": [
+          {
+            "point": "The payment was approved",
+            "match": [
+              [
+                "approved"
+              ]
+            ]
+          },
+          {
+            "point": "The cardholder passed a 3DS challenge first",
+            "match": [
+              [
+                "challenge",
+                "otp"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "CHALLENGE_RESULT",
+          "AUTH_RESULT"
+        ],
+        "expected_docs": [],
+        "difficulty": "easy"
+      }
+    },
+    {
+      "transaction_id": "TXN-2026-040",
+      "flow": "approved",
+      "terminal_id": "TID-10002",
+      "amount": "12.90",
+      "card_brand": "MASTERCARD",
+      "card_last4": "6611",
+      "entry_mode": "CONTACTLESS",
+      "response_code": "00",
+      "created_at": "2026-03-17T16:05:33+08:00",
+      "expected": {
+        "category": "NO_FAILURE",
+        "failure_point": null,
+        "root_cause": "Approved. No failure.",
+        "key_points": [
+          {
+            "point": "The payment was approved",
+            "match": [
+              [
+                "approved"
+              ]
+            ]
+          }
+        ],
+        "evidence_events": [
+          "AUTH_RESULT"
+        ],
+        "expected_docs": [],
+        "difficulty": "easy"
+      }
+    }
+  ]
+}
